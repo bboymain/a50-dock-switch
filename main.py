@@ -72,6 +72,8 @@ _update_available = False
 _latest_version = ""
 _airpods_worn = threading.Event()
 _airpods_wear_known = threading.Event()
+_airpods_battery_lock = threading.Lock()
+_airpods_battery = {name: None for name in ("case", "left", "right")}
 
 hid_lock = threading.Lock()
 telem_refresh = threading.Event()
@@ -181,7 +183,17 @@ def watch_airpods_connection():
         else:
             _airpods_worn.clear()
 
-    watch(reconnect, on_state, cfg.log)
+    def on_battery(readings):
+        now = time.time()
+        with _airpods_battery_lock:
+            for name, reading in readings.items():
+                if reading is not None:
+                    percent, charging = reading
+                    _airpods_battery[name] = {
+                        "percent": percent, "charging": charging, "updated_at": now
+                    }
+
+    watch(reconnect, on_state, on_battery, cfg.log)
 
 
 def notify(msg):
@@ -330,6 +342,11 @@ def write_status(state):
             _acc_cache = "AstroCommandCenter.exe" in out
         except Exception:
             _acc_cache = False
+    with _airpods_battery_lock:
+        airpods_battery = {
+            name: reading.copy() if reading else None
+            for name, reading in _airpods_battery.items()
+        }
     write_json_atomic(STATUS_PATH, {
         "state": state,
         "battery_str": _battery.strip(),
@@ -339,6 +356,7 @@ def write_status(state):
         "airpods_worn": (
             _airpods_worn.is_set() if _airpods_wear_known.is_set() else None
         ),
+        "airpods_battery": airpods_battery,
         "default_id": default_id,
         "acc_running": _acc_cache,
         "version": cfg.APP_VERSION,

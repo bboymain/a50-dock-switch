@@ -189,6 +189,25 @@ async function refreshStatus() {
   $("airpodsWearText").textContent = s.airpods_worn == null
     ? "WAITING" : s.airpods_worn ? "IN EAR" : "NOT IN EAR";
 
+  const batteryParts = [
+    ["case", "Case"], ["left", "Left"], ["right", "Right"],
+  ];
+  batteryParts.forEach(([part, label]) => {
+    const reading = (s.airpods_battery || {})[part];
+    const tile = $("airpodsBattery" + label);
+    const level = $("airpods" + label + "Level");
+    const stateText = $("airpods" + label + "State");
+    const known = reading && typeof reading.percent === "number";
+    const age = known ? Math.max(0, s.ts - (reading.updated_at || 0)) : Infinity;
+    const stale = age >= 60;
+    level.textContent = known ? reading.percent + "%" : "--%";
+    stateText.textContent = !known ? "WAITING" : stale ? "LAST READ" : "LIVE";
+    if (known && reading.charging && !stale) stateText.textContent = "CHARGING";
+    tile.classList.toggle("low", known && reading.percent <= 20);
+    tile.classList.toggle("charging", !!(known && reading.charging));
+    tile.classList.toggle("stale", known && stale);
+  });
+
   // active route highlight
   const activeKey = state === "undocked" ? "B" : (state === "docked" || state === "off") ? "A" : null;
   ["A", "B"].forEach((k) => {

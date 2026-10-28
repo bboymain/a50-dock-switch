@@ -115,11 +115,11 @@ main { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; position:
 
 /* hero */
 .hero-card { gap: 16px; padding: 20px 22px; }
-.hero-top { display: flex; align-items: center; gap: 22px; }
+.hero-top { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
 .hero-logo-wrap { width: 112px; height: 128px; flex: none; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--a) 18%, transparent), transparent 65%); }
 .hero-logo { max-width: 100%; max-height: 100%; object-fit: contain; animation: logoPulse 3.4s ease-in-out infinite; }
 @keyframes logoPulse { 0%, 100% { filter: drop-shadow(0 0 12px var(--glow)); } 50% { filter: drop-shadow(0 0 28px var(--glow)); } }
-.hero-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hero-text { flex: 1 1 160px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .state-big { font: 800 46px/1 "Barlow Semi Condensed", sans-serif; letter-spacing: 1px; color: var(--a); text-transform: uppercase; }
 .state-big.paused { color: var(--muted); }
 .hero-sub { font-size: 14px; color: #a9a9b0; margin-top: 4px; }
@@ -131,6 +131,18 @@ main { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; position:
 .airpods-signal.is-worn { color: var(--ok); }
 .airpods-signal.is-worn i { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
 .airpods-signal.is-worn strong { color: var(--ok); }
+.airpods-battery { flex: 1 1 250px; min-width: 240px; max-width: 330px; margin-left: auto; display: flex; flex-direction: column; gap: 6px; }
+.airpods-battery-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 700 8px "Barlow Semi Condensed", sans-serif; letter-spacing: .8px; color: var(--dim); }
+.airpods-battery-items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.airpods-battery-item { min-width: 0; display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: center; gap: 4px; padding: 5px 4px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel2); }
+.airpods-battery-item img { width: 30px; height: 34px; object-fit: contain; }
+.airpods-battery-item div { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.airpods-battery-item span { font: 700 8px "Barlow Semi Condensed", sans-serif; letter-spacing: .8px; color: var(--muted); }
+.airpods-battery-item strong { font: 700 11px "JetBrains Mono", Consolas, monospace; color: var(--text); }
+.airpods-battery-item small { overflow: hidden; color: var(--dim); font: 700 7px "Barlow Semi Condensed", sans-serif; letter-spacing: .4px; white-space: nowrap; text-overflow: ellipsis; }
+.airpods-battery-item.low strong { color: var(--bad); }
+.airpods-battery-item.charging small { color: var(--ok); }
+.airpods-battery-item.stale small { color: var(--muted); }
 
 .routes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; min-height: 0; }
 .route { border: 1px solid var(--line); background: var(--panel2); border-radius: 9px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; transition: border-color .2s, background .2s; }
