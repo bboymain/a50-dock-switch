@@ -185,6 +185,9 @@ async function refreshStatus() {
     (s.default_id ? " · " + deviceName(s.default_id) : "");
   $("pollLine").innerHTML = "base station: <b>" + (state === "error" ? "offline" : "online") + "</b>";
   setPauseUi(paused);
+  $("airpodsSignal").classList.toggle("is-worn", s.airpods_worn === true);
+  $("airpodsWearText").textContent = s.airpods_worn == null
+    ? "WAITING" : s.airpods_worn ? "IN EAR" : "NOT IN EAR";
 
   // active route highlight
   const activeKey = state === "undocked" ? "B" : (state === "docked" || state === "off") ? "A" : null;

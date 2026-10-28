@@ -11,6 +11,7 @@ It ships with a full **Astro Command Center-style dashboard**: battery, EQ contr
 ## Features
 
 - **Automatic switching** — dock detection over USB HID, ~1 second to switch
+- **AirPods auto-connect** — wearing paired AirPods Pro requests Bluetooth reconnect, then routes audio automatically
 - **Manual override** — one-click switch from the dashboard or tray menu
 - **Volume memory** — remembers and restores volume per device on every switch
 - **Headset control** — EQ presets and 5-band gains, sidetone, mic level, noise gate, game:voice balance (writes are active-config only; nothing is persisted to the headset without your call)

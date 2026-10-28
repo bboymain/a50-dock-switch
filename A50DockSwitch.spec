@@ -11,6 +11,7 @@ a = Analysis(
     ],
     hiddenimports=[
         "pystray._win32",
+        "bleak.backends.winrt.scanner",
         "pycaw",
         "winotify",
         "comtypes",

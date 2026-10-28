@@ -17,6 +17,7 @@ DIR = os.path.dirname(os.path.abspath(__file__))
 STATUS_PATH = os.path.join(cfg.APPDIR, "status.json")
 TELEM_PATH = os.path.join(cfg.APPDIR, "telemetry.json")
 COMMAND_PATH = os.path.join(cfg.APPDIR, "command.json")
+AIRPODS_OUTPUT = "Headphones (AirPods Pro - Find My)"
 
 SLIDER_MIC = 0x04
 SLIDER_SIDETONE = 0x05
@@ -69,6 +70,8 @@ _acc_ts = 0
 _acc_warned = False
 _update_available = False
 _latest_version = ""
+_airpods_worn = threading.Event()
+_airpods_wear_known = threading.Event()
 
 hid_lock = threading.Lock()
 telem_refresh = threading.Event()
@@ -102,6 +105,83 @@ def target_for(state, data):
     if state == "undocked":
         return data["undocked_id"], data["undocked_name"]
     return data["docked_id"], data["docked_name"]
+
+
+def airpods_route(devices, state, data, connected, restore_device, wearing=True):
+    airpods = next((d for d in devices if d["name"] == AIRPODS_OUTPUT), None)
+    default = next((d for d in devices if d["is_default"]), None)
+    if airpods and wearing:
+        if not connected:
+            if default and default["id"] != airpods["id"]:
+                restore_device = (default["id"], default["name"])
+            elif not data["paused"]:
+                restore_device = target_for(state, data)
+            else:
+                restore_device = None
+        route = (airpods["id"], airpods["name"])
+        return airpods, True, restore_device, route
+    if connected and not wearing and not data["paused"]:
+        return None, False, None, target_for(state, data)
+    if not connected:
+        return None, False, restore_device, None
+
+    restored = next(
+        (d for d in devices if restore_device and d["id"] == restore_device[0]), None)
+    if restored:
+        route = (restored["id"], restored["name"])
+    elif not data["paused"]:
+        route = target_for(state, data)
+    else:
+        route = (default["id"], default["name"]) if default else None
+    return None, False, None, route
+
+
+def update_airpods_route(devices, state, data, connected, restore_device, wearing=True):
+    airpods, connected, restore_device, route = airpods_route(
+        devices, state, data, connected, restore_device, wearing)
+    if route:
+        default = next((d for d in devices if d["is_default"]), None)
+        if not default or default["id"] != route[0]:
+            try:
+                audio_switch.set_default(route[0])
+                import volume_ctrl
+                volume_ctrl.apply_remembered(route[0], data.get("volumes", {}))
+            except Exception as e:
+                cfg.log("AirPods switch failed: " + str(e))
+            else:
+                reason = ("AirPods connected -> " if connected else
+                          "AirPods not worn -> " if not wearing else
+                          "AirPods disconnected -> ")
+                cfg.log(reason + route[1])
+    return airpods, connected, restore_device
+
+
+def watch_airpods_connection():
+    from airpods_ble import watch
+
+    last_error = None
+
+    def reconnect():
+        nonlocal last_error
+        try:
+            result = audio_switch.connect(AIRPODS_OUTPUT)
+            if result == "OK":
+                cfg.log("AirPods worn -> Bluetooth reconnect requested")
+            last_error = None
+        except Exception as e:
+            message = str(e)
+            if message != last_error:
+                cfg.log("AirPods reconnect failed: " + message)
+                last_error = message
+
+    def on_state(wearing):
+        _airpods_wear_known.set()
+        if wearing:
+            _airpods_worn.set()
+        else:
+            _airpods_worn.clear()
+
+    watch(reconnect, on_state, cfg.log)
 
 
 def notify(msg):
@@ -256,6 +336,9 @@ def write_status(state):
         "charge": _charge,
         "charging": _charging,
         "paused": cfg.get()["paused"],
+        "airpods_worn": (
+            _airpods_worn.is_set() if _airpods_wear_known.is_set() else None
+        ),
         "default_id": default_id,
         "acc_running": _acc_cache,
         "version": cfg.APP_VERSION,
@@ -349,6 +432,10 @@ def poll_loop():
     pending_count = 0
     applied = None
     last_error = None
+    last_audio_scan_error = None
+    last_state = None
+    airpods_connected = False
+    airpods_restore_device = None
     cycle = 0
 
     while _running:
@@ -360,6 +447,16 @@ def poll_loop():
         cycle += 1
         t0 = time.time()
         bat_text = None
+
+        try:
+            audio_devices = audio_switch.list_devices()
+            last_audio_scan_error = None
+        except Exception as e:
+            audio_devices = None
+            msg = str(e)
+            if msg != last_audio_scan_error:
+                cfg.log("audio device scan failed: " + msg)
+                last_audio_scan_error = msg
 
         try:
             if client is None:
@@ -388,18 +485,34 @@ def poll_loop():
                     _acc_warned = True
                     cfg.log("hint: Astro Command Center is running - close it "
                             "or dock switching will not work")
+            if audio_devices is not None:
+                try:
+                    _, airpods_connected, airpods_restore_device = update_airpods_route(
+                        audio_devices, last_state or "off", data,
+                        airpods_connected, airpods_restore_device,
+                        _airpods_worn.is_set())
+                except Exception as route_error:
+                    cfg.log("AirPods route check failed: " + str(route_error))
             time.sleep(1)
             write_status("error")
             continue
         _acc_warned = False
+        last_state = state
 
         try:
+            if audio_devices is not None:
+                _, airpods_connected, airpods_restore_device = update_airpods_route(
+                    audio_devices, state, data, airpods_connected,
+                    airpods_restore_device, _airpods_worn.is_set())
+
             cmd = read_command()
             if cmd and cmd.get("cmd") == "switch":
                 dev_id = cmd.get("device_id", "")
                 dev_name = cmd.get("device_name", dev_id)
                 try:
                     audio_switch.set_default(dev_id)
+                    if airpods_connected:
+                        airpods_restore_device = (dev_id, dev_name)
                     applied = state
                     pending = state
                     pending_count = debounce
@@ -415,6 +528,22 @@ def poll_loop():
                 except Exception as e:
                     cfg.log("headset set failed: " + str(e))
                     telem_refresh.set()
+            elif airpods_connected:
+                if data["paused"]:
+                    pending = state
+                    pending_count = debounce
+                    applied = state
+                    set_state("paused", bat_text)
+                else:
+                    if state == pending:
+                        pending_count += 1
+                    else:
+                        pending = state
+                        pending_count = 1
+                    if pending_count >= debounce and state != applied:
+                        airpods_restore_device = target_for(state, data)
+                        applied = state
+                    set_state(state, bat_text)
             elif not data["paused"]:
                 if state == pending:
                     pending_count += 1
@@ -469,6 +598,7 @@ def main():
     )
 
     threading.Thread(target=poll_loop, daemon=True).start()
+    threading.Thread(target=watch_airpods_connection, daemon=True).start()
     threading.Thread(target=telemetry_loop, daemon=True).start()
     threading.Thread(target=update_loop, daemon=True).start()
 

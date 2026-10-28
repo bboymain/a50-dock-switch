@@ -6,3 +6,4 @@ pycaw
 comtypes
 winotify
 pywebview
+bleak

@@ -125,6 +125,12 @@ main { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; position:
 .hero-sub { font-size: 14px; color: #a9a9b0; margin-top: 4px; }
 .hero-meta { font-size: 12px; color: var(--dim); }
 .hero-meta b { color: var(--text); font-weight: 600; }
+.airpods-signal { display: inline-flex; align-items: center; gap: 7px; width: max-content; max-width: 100%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font: 600 10px "Barlow Semi Condensed", sans-serif; letter-spacing: .8px; }
+.airpods-signal i { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--dim); }
+.airpods-signal strong { color: var(--text); font: inherit; }
+.airpods-signal.is-worn { color: var(--ok); }
+.airpods-signal.is-worn i { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.airpods-signal.is-worn strong { color: var(--ok); }
 
 .routes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; min-height: 0; }
 .route { border: 1px solid var(--line); background: var(--panel2); border-radius: 9px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; transition: border-color .2s, background .2s; }
