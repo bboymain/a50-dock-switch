@@ -17,7 +17,9 @@ UPDATE_URL = "https://github.com/bboymain/a50-dock-switch/releases/latest"
 
 DASHBOARD_TITLE = "Astro Command Center — A50 Dock Switch"
 
-_u32 = ctypes.windll.user32
+# Private handle: argtypes set on the shared ctypes.windll.user32 would also apply
+# to pywebview's own SetWindowPos calls and break dragging the window.
+_u32 = ctypes.WinDLL("user32")
 _u32.FindWindowW.argtypes = (ctypes.c_void_p, ctypes.c_wchar_p)
 _u32.FindWindowW.restype = ctypes.c_void_p
 _u32.IsIconic.argtypes = (ctypes.c_void_p,)
