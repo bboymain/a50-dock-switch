@@ -3,7 +3,7 @@ import sys
 import time
 
 try:
-    from hyperheadset import AstroA50Client
+    from a50_client import open_client
 except Exception as e:
     print(f"IMPORT FAIL: {e}")
     sys.exit(1)
@@ -11,11 +11,12 @@ except Exception as e:
 
 def main():
     try:
-        client = AstroA50Client()
+        client = open_client()
     except Exception as e:
         print(f"OPEN FAIL: {e}")
         sys.exit(2)
 
+    print(f"Detected: Astro A50 Gen {client.generation}")
     print("Reading 5 snapshots (2s apart). Dock/undock the headset now to see it change.\n")
     for i in range(5):
         try:

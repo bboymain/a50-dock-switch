@@ -6,6 +6,7 @@ let volInfo = { A: { id: null, muted: false }, B: { id: null, muted: false } };
 let mixIds = { game: null, voice: null };
 let lastTelemTs = 0;
 let activePreset = 1;
+let generation = 4;
 let manualUpd = "";
 
 function ready(cb) {
@@ -121,6 +122,10 @@ function applyTelemetry(t) {
   setHint($("eqMsg"), "headset unavailable (dock or power on)");
   setHint($("micMsg"), "headset unavailable (dock or power on)");
   if (off) return;
+
+  // Gen 3 has no noise gate modes and only changes preset from the headset.
+  generation = t.generation || 4;
+  document.querySelector(".gate").style.display = generation === 3 ? "none" : "";
 
   if (typeof t.sidetone === "number") {
     $("sidetoneVal").textContent = t.sidetone + "%";
@@ -386,7 +391,10 @@ function bind() {
   });
 
   document.querySelectorAll("#presetRow .preset").forEach((b) => {
-    b.addEventListener("click", () => hset("eq_preset", +b.dataset.preset, null, $("eqMsg"), "Preset activated"));
+    b.addEventListener("click", () => {
+      if (generation === 3) { flash($("eqMsg"), "A50 Gen 3: change preset with the EQ button on the headset", "bad"); return; }
+      hset("eq_preset", +b.dataset.preset, null, $("eqMsg"), "Preset activated");
+    });
   });
   for (let i = 0; i < 5; i++) {
     const el = $("eq" + i);

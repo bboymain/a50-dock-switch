@@ -167,6 +167,18 @@ class Api:
         return True
 
 
+def _center(window):
+    # pywebview asks for CenterScreen too late (the native window already exists),
+    # so Windows ignores it and cascades the window instead.
+    from System.Drawing import Point
+    from System.Windows.Forms import Cursor, Screen
+
+    form = window.native
+    area = Screen.FromPoint(Cursor.Position).WorkingArea
+    form.Location = Point(area.X + max(0, (area.Width - form.Width) // 2),
+                          area.Y + max(0, (area.Height - form.Height) // 2))
+
+
 def main():
     if not _acquire_single_instance():
         hwnd = cfg.focus_dashboard()
@@ -175,7 +187,7 @@ def main():
     cfg.load()
     html = os.path.join(DIR, "dashboard", "index.html")
     api = Api()
-    webview.create_window(
+    window = webview.create_window(
         cfg.DASHBOARD_TITLE,
         "file:///" + html.replace("\\", "/"),
         js_api=api,
@@ -187,6 +199,7 @@ def main():
         shadow=False,
         background_color="#0a0a0a",
     )
+    window.events.before_show += _center
     webview.start()
 
 
