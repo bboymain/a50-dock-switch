@@ -369,6 +369,8 @@ def write_status(state):
 def execute_hset(client, cmd):
     action = cmd.get("action")
     value = cmd.get("value")
+    if client.generation == 3 and action in ("eq_preset", "noise_gate"):
+        raise ValueError(action + " cannot be set over USB on the A50 Gen 3")
     with hid_lock:
         if action == "sidetone":
             client._query(0x62, [SLIDER_SIDETONE, max(0, min(100, int(value)))])
@@ -395,9 +397,9 @@ def execute_hset(client, cmd):
 
 
 def telemetry_loop():
-    from hyperheadset import AstroA50Client
+    from a50_client import open_client
 
-    client = AstroA50Client()
+    client = None
     last_err = None
 
     def q(command, payload=None):
@@ -407,11 +409,16 @@ def telemetry_loop():
     while _running:
         data = {"ts": time.time()}
         try:
+            if client is None:
+                client = open_client()
+            data["generation"] = client.generation
             data["sidetone"] = q(0x68, [SLIDER_SIDETONE])[2]
             data["mic"] = q(0x68, [SLIDER_MIC])[2]
-            data["eq_preset"] = q(0x6C)[0]
-            data["noise_gate"] = q(0x6A)[1]
-            data["balance"] = q(0x72)[0]
+            with hid_lock:
+                data["eq_preset"] = client.getActiveEqPreset()
+                data["balance"] = client.getBalance()
+            if client.generation != 3:
+                data["noise_gate"] = q(0x6A)[1]
             preset = data["eq_preset"]
             eq = q(0x69, [preset])
             data["eq_gains"] = [eq[2 + i] - 12 for i in range(5)]
@@ -425,6 +432,7 @@ def telemetry_loop():
             data.pop("error", None)
             last_err = None
         except Exception as e:
+            client = None
             data = {"ts": time.time(), "available": False, "error": str(e)}
             if str(e) != last_err:
                 cfg.log("telemetry: " + str(e))
@@ -441,9 +449,9 @@ def telemetry_loop():
 
 
 def poll_loop():
-    from hyperheadset import AstroA50Client
+    from a50_client import open_client
 
-    global _charge, _charging
+    global _charge, _charging, _acc_warned
 
     client = None
     pending = None
@@ -478,7 +486,8 @@ def poll_loop():
 
         try:
             if client is None:
-                client = AstroA50Client()
+                client = open_client()
+                cfg.log("base station: A50 Gen %d" % client.generation)
             with hid_lock:
                 snap = client.getSnapshot(battery=want_battery, headset=True, sidetone=False)
             hd = snap["headset"]
@@ -489,6 +498,10 @@ def poll_loop():
                 _charging = bool(bat.get("isCharging"))
                 bat_text = "  %s%%%s" % (
                     _charge, " (charging)" if _charging else "")
+            elif want_battery and _charge is not None:
+                # headset off: keep the last known level
+                _charging = False
+                bat_text = "  %s%%" % _charge
             if last_error is not None:
                 cfg.log("base station reconnected")
             last_error = None

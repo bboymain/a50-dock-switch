@@ -2,7 +2,7 @@
 
 **Dock the headset → speakers. Undock it → headphones. Zero clicks.**
 
-A tiny Windows tray app that watches your Astro A50 Gen 4 dock state and switches your default audio device automatically — so you never have to open the Windows mixer again just because you put your headset down.
+A tiny Windows tray app that watches your Astro A50 (Gen 3 or Gen 4) dock state and switches your default audio device automatically — so you never have to open the Windows mixer again just because you put your headset down.
 
 It ships with a full **Astro Command Center-style dashboard**: battery, EQ control, sidetone, mic level, noise gate, game:voice mix, per-device volume memory, and themes.
 
@@ -24,7 +24,8 @@ It ships with a full **Astro Command Center-style dashboard**: battery, EQ contr
 ## Requirements
 
 - Windows 10/11
-- Astro A50 Gen 4 with the base station connected over USB
+- Astro A50 Gen 3 or Gen 4 with the base station connected over USB
+  - Gen 3: the active EQ preset is shown but can only be changed with the headset's EQ button, noise gate modes are not available, and the battery level is not refreshed while the headset is off
 - For running from source: Python 3.10+
 
 ## Install (prebuilt)
